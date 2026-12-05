@@ -1,5 +1,11 @@
 # -*- coding: utf-8 -*-
-"""CSV / Markdown 生成。所有文本一律显式 newline="\n"（Windows 默认 CRLF 会让跨平台 sha256 不同）。"""
+"""CSV / Markdown 生成。所有文本一律显式 newline="\n"。
+
+★ csv 模块默认 lineterminator="\r\n"，open(newline="") 只是不让 open 再翻译一次，
+  csv.writer 仍然写 CRLF —— 于是 git 树里是 LF（autocrlf 归一）、zip 里是 CRLF，
+  买家 clone 后 sha256sum -c 必然 5 条 FAILED（#2584 实测踩过）。
+  两个 writer 都必须显式 lineterminator="\n"。
+"""
 import csv
 import io
 import os
@@ -7,7 +13,8 @@ import os
 
 def write_csv(path, cols, rows):
     with open(path, "w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+        w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore",
+                            lineterminator="\n")
         w.writeheader()
         for r in rows:
             w.writerow(r)
@@ -16,7 +23,7 @@ def write_csv(path, cols, rows):
 
 def write_csv_rows(path, header, rows):
     with open(path, "w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(header)
         for r in rows:
             w.writerow(r)

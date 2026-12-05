@@ -192,4 +192,18 @@ def main():
           len(hit) == 6, "命中 %d/6：%s" % (len(hit), hit))
     check("[范围] V25 基准日固定为 2026-03-02 且页面标注", "2026-03-02" in h,
           "页面出现 %d 次" % h.count("2026-03-02"))
+    # ---------- 换行一致性（git 树 LF vs zip CRLF 会让买家 clone 后校验和 FAILED） ----------
+    cr = []
+    for dp, dns, fns in os.walk(ROOT):
+        dns[:] = [d for d in dns if d not in ("__pycache__", ".pytest_cache", "report",
+                                              "_frames", "shots", ".git")]
+        for fn in sorted(fns):
+            if fn.endswith((".pyc", ".png", ".zip")):
+                continue
+            fp = os.path.join(dp, fn)
+            b = open(fp, "rb").read()
+            if b"\r" in b:
+                cr.append(os.path.relpath(fp, ROOT).replace(os.sep, "/"))
+    check("[范围] V26 被校验和覆盖的文本文件一律纯 LF（无 CR，防 clone 后校验和 FAILED）",
+          not cr, "含 CR 的文件 %s" % (cr or "无"))
     return 0

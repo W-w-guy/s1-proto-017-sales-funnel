@@ -84,5 +84,5 @@
 ## 汇总
 
 ```
-SUMMARY 35/35 PASS
+SUMMARY 36/36 PASS
 ```

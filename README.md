@@ -6,7 +6,7 @@
 
 ```
 python tools/gen.py             # 重新生成 docs/ 下全部交付物
-python tools/verify.py          # 逐条断言 AC（35 条），任何一条失败即非零退出
+python tools/verify.py          # 逐条断言 AC（36 条），任何一条失败即非零退出
 python -m pytest tests -q       # 用例逐条比对 CSV 期望值
 python tools/mutate.py          # 变异测试：改坏引擎 15 处，每处都必须让 verify 变红
 python tools/build_docs.py      # 由实跑结果重生成 README / DATA_PROVENANCE / ACCEPTANCE
@@ -36,7 +36,7 @@ python tools/make_zip.py        # 打包 + SHA256SUMS
 | `tools/mutate.py` | 变异测试（15 处） |
 | `tools/inject.py` | 缺陷注入器（临时副本，交付树只读） |
 | `tests/` | pytest 用例 |
-| `tools/verify.py` | AC 断言器（35 条，非零退出可接 CI） |
+| `tools/verify.py` | AC 断言器（36 条，非零退出可接 CI） |
 | `tools/mutate.py` | 变异测试（15 处） |
 | `tools/pii_scan.py` | PII 扫描（手机 / 邮箱 / 身份证 / 银行卡） |
 | `report/` | 本次双平台实跑日志（打包时快照，不参与校验和） |
