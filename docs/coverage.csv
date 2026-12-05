@@ -1,0 +1,4 @@
+category_id,category,example_ids
+K1,首层（线索：无上层，以自身为分母恒 100.0%）,ST1
+K2,中间层（有效线索 → 报价中，共 4 层）,ST2 ST3 ST4 ST5
+K3,末层（已签约，停留天数不计）,ST6

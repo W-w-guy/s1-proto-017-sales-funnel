@@ -1,0 +1,235 @@
+{
+ "pid": 2513,
+ "code": "S1-PROTO-017",
+ "title": "招商漏斗原型：阶段转化率、层级下钻与周期对比（全部虚构）",
+ "engine_rel": "pkg/engine.py",
+ "render_rel": "pkg/render.py",
+ "extras": "extras",
+ "csv": "funnel_expected.csv",
+ "coverage_csv": "coverage.csv",
+ "md": "funnel_stages.md",
+ "id_col": "case_id",
+ "cols": [
+  "case_id",
+  "stage",
+  "count",
+  "conv_pct",
+  "dwell_days",
+  "prev_count",
+  "diff",
+  "rule"
+ ],
+ "scale": "6 层漏斗 × 6 列期望值 / 3 张维度分组表共 13 组 / 5 项流失原因 / 13 帧画板截图（含对比、下钻、占位页与 4 种状态帧）",
+ "intro": "本包为「招商漏斗原型」交付物：单文件 HTML（零外链、断网可开、内容服务端渲染）+ 13 帧真实浏览器截图（漏斗主视图、对比上一周期、本季度与自定义区间、三种维度分组、下钻抽屉、线索详情占位页、空态/样本不足/报错/加载中）+ 交互说明 Markdown + 验收判据表。层间转化率用整数 half-up 到 0.1%（不碰 float）；基准日固定 2026-03-02 以保产物可复现。全部数据为**虚构**。",
+ "coverage_title": "3 类漏斗层覆盖对照表",
+ "nondeterministic_note": "6 层数量、上一周期数值、停留天数、下钻线索均为手写固定常量；转化率用整数运算（不依赖浮点）；基准日为固定常量，不读系统时钟；同一脚本在任何机器重跑产出字节级一致（已在 Windows 与 Ubuntu 两侧核对 sha256）",
+ "fiction": "企业名（蓝湾示例文创等）、线索编号、员工姓名与全部数值均为虚构；不出现客户名称；无真实个人信息或企业信息。",
+ "rules": [
+  "漏斗 6 层：线索 → 有效线索 → 已联系 → 已带看 → 报价中 → 已签约",
+  "层间转化率 = 本层数量 ÷ 上层数量，保留 1 位小数（整数 half-up，不用 float、不用 round()）",
+  "首层「线索」无上层，以自身为分母，恒 100.0%",
+  "数量逐层不增（相等允许），作为硬约束由断言 V03 守住",
+  "平均停留天数 = 该层全部线索从进入该层到离开该层（未离开则到基准日）的自然日均值",
+  "基准日固定 2026-03-02（虚构固定值，便于复现；接真实站点时只换此常量）",
+  "样本少于 10 条时提示「样本不足 10 条，转化率仅供参考」",
+  "对比上一周期：差值 = 本月 − 上一周期，正值标 ▲、负值标 ▼、零标 —",
+  "维度切换三种：按来源渠道（5 组）/ 按意向空间类型（4 组）/ 按业务员（4 组）"
+ ],
+ "mutations": [
+  [
+   "M1 下钻抽屉标注层从「已带看」改成「报价中」",
+   "pkg/engine.py",
+   "DRILL_STAGE = \"已带看\"",
+   "DRILL_STAGE = \"报价中\""
+  ],
+  [
+   "M2 数量不再逐层不增（报价中 80 > 已带看 68）",
+   "pkg/engine.py",
+   "THIS = [248, 186, 132, 68, 31, 12]",
+   "THIS = [248, 186, 132, 68, 80, 12]"
+  ],
+  [
+   "M3 转化率改成向下取整（去掉 half-up）",
+   "pkg/engine.py",
+   "    return (int(cur) * 1000 + int(prev) // 2) // int(prev)",
+   "    return (int(cur) * 1000) // int(prev)"
+  ],
+  [
+   "M4 首层转化率不再以自身为分母（页面 data-conv 改坏）",
+   "pkg/page.py",
+   "E.conv_dp1(n, cnts[i - 1] if i else n)",
+   "E.conv_dp1(n, cnts[i - 1] if i else n * 2)"
+  ],
+  [
+   "M5 平均停留天数改值（已联系 5.2 → 3.2）",
+   "pkg/engine.py",
+   "DWELL_X10 = [18, 24, 52, 41, 76, 0]",
+   "DWELL_X10 = [18, 24, 32, 41, 76, 0]"
+  ],
+  [
+   "M6 对比差值算反（上期 − 本月）",
+   "pkg/engine.py",
+   "    return [(STAGES[i], THIS[i], PREV[i], THIS[i] - PREV[i]) for i in range(len(STAGES))]",
+   "    return [(STAGES[i], THIS[i], PREV[i], PREV[i] - THIS[i]) for i in range(len(STAGES))]"
+  ],
+  [
+   "M7 对比帧标题不再写「对比上一周期」",
+   "pkg/page.py",
+   "    L = ['<div class=\"panel\" data-compare=\"1\"><h3>招商漏斗（本月 · 对比上一周期）</h3>']",
+   "    L = ['<div class=\"panel\" data-compare=\"1\"><h3>招商漏斗（本月）</h3>']"
+  ],
+  [
+   "M8 下钻抽屉少一条线索",
+   "pkg/engine.py",
+   "    (\"L-2026-0479\", \"合川示例咨询有限公司\", \"示例员工丁\", \"2026-02-24\", 6),",
+   ""
+  ],
+  [
+   "M9 抽屉表头去掉「停留天数」列",
+   "pkg/page.py",
+   "'<th>进入该层日期</th><th class=\"num\">停留天数</th><th>详情</th></tr></thead><tbody>')",
+   "'<th>进入该层日期</th><th>详情</th></tr></thead><tbody>')"
+  ],
+  [
+   "M10 空态文案改成报错文案",
+   "pkg/page.py",
+   "        t, d = \"所选时间无数据\", \"所选时间范围内没有产生任何线索。请调整时间范围或确认数据同步状态。\"",
+   "        t, d = \"加载失败\", \"所选时间范围内没有产生任何线索。请调整时间范围或确认数据同步状态。\""
+  ],
+  [
+   "M11 样本不足阈值 10 → 1",
+   "pkg/engine.py",
+   "SMALL_SAMPLE = 10                # 样本不足阈值（虚构）",
+   "SMALL_SAMPLE = 1                 # 样本不足阈值（虚构）"
+  ],
+  [
+   "M12 流失原因少一项（删「联系不上」）",
+   "pkg/engine.py",
+   "LOSS_REASONS = [(\"无需求\", 42), (\"预算不符\", 31), (\"已选竞品\", 24),\n                (\"联系不上\", 18), (\"其他\", 9)]",
+   "LOSS_REASONS = [(\"无需求\", 42), (\"预算不符\", 31), (\"已选竞品\", 24),\n                (\"其他\", 9)]"
+  ],
+  [
+   "M13 抽屉行不再可跳转占位页",
+   "pkg/page.py",
+   "'<td><a class=\"link\" href=\"f_placeholder.html\" data-jump=\"lead_detail\">'",
+   "'<td><a class=\"link\" href=\"#\" data-jump=\"lead_detail\">'"
+  ],
+  [
+   "M14 漏斗层不再带打开抽屉的钩子",
+   "pkg/page.py",
+   "data-idx=\"%d\" onclick=\"openDrill(\\'%s\\')\">",
+   "data-idx=\"%d\" onclick=\"void(0)\" data-dummy=\"%s\">"
+  ],
+  [
+   "M15 悬浮口径说明被去掉",
+   "pkg/page.py",
+   "               _q(nm)))",
+   "               \"\"))"
+  ]
+ ],
+ "deliverables": [
+  [
+   "docs/index.html",
+   "漏斗主视图（单文件 HTML，零外链）"
+  ],
+  [
+   "docs/shots/",
+   "13 帧真实浏览器截图"
+  ],
+  [
+   "docs/INTERACTION.md",
+   "6 个交互点 + 层口径"
+  ],
+  [
+   "docs/VERIFICATION_MATRIX.md",
+   "验收判据表 + 15 处注入清单 + 不通过处置"
+  ],
+  [
+   "docs/funnel_expected.csv",
+   "6 层逐层期望值"
+  ],
+  [
+   "docs/funnel_stages.md",
+   "逐层口径与数值说明"
+  ],
+  [
+   "docs/coverage.csv",
+   "3 类漏斗层覆盖对照"
+  ],
+  [
+   "pkg/engine.py",
+   "业务规则与虚构数据（唯一真源）"
+  ],
+  [
+   "tools/verify.py",
+   "AC 断言器（非零退出可接 CI）"
+  ],
+  [
+   "tools/mutate.py",
+   "变异测试（15 处）"
+  ],
+  [
+   "tools/inject.py",
+   "缺陷注入器（临时副本，交付树只读）"
+  ],
+  [
+   "tests/",
+   "pytest 用例"
+  ]
+ ],
+ "deps": [
+  "Python 3.11+（仅标准库；无第三方依赖）",
+  "重新生成截图需要本机有 Chromium/Edge（Windows 自带 Edge 即可）；无浏览器时截图步骤会明确报 UNAVAILABLE，不会用绘图冒充"
+ ],
+ "gates": [
+  "严格模式：`CLAWHUNT_REQUIRE_BROWSER=1 python tools/verify.py` 缺截图即判 FAIL（交付方自验用）",
+  "买家模式：`python tools/verify.py` 缺截图记 FAIL（截图是本单 AC2/AC3 的证据）",
+  "变异测试：`python tools/mutate.py` 自动设 AGENT_SKIP_SHOTS=1 并摘掉 REQUIRE_BROWSER，避免两者互毒化"
+ ],
+ "acs": [
+  [
+   "AC1",
+   "漏斗 6 层齐全，每层显示数量、转化率、平均停留天数，且数量逐层不增",
+   "从 f_main.html 切出 6 个 data-stage 容器的 data-count / data-conv / data-dwell 三列：①层名与顺序逐字等于工单 6 层；②三值均渲染出且非空；③数量逐层不增（相等允许）并逐层等于写死的期望表；④转化率逐层等于整数 half-up 反算值，另加一条「floor 取整必须至少有 1 层与 half-up 不同」证明判据有判别力；⑤首层恒 100.0%。期望值写成字面量、不读引擎导出，否则引擎改坏时页面跟着变会自洽通过。",
+   "python tools/verify.py（看 V01~V06）",
+   [
+    "[PASS] [AC1] ",
+    "[FAIL] [AC1] ",
+    "[SKIP] [AC1] "
+   ]
+  ],
+  [
+   "AC2",
+   "开启「对比上一周期」后每层显示两期数值与差值（截图）",
+   "取 f_compare.html 的 6 个 data-this/data-prev/data-diff 容器：①两期数值齐全；②上期逐层等于期望字面量；③差值 = 本月 − 上期，符号与数值都对；④反向对照——主帧命中 data-compare/data-prev 的次数必须为 0，防「一直开着对比」也能过；⑤该状态已截图为画板。",
+   "python tools/verify.py（看 V07~V10）",
+   [
+    "[PASS] [AC2] ",
+    "[FAIL] [AC2] ",
+    "[SKIP] [AC2] "
+   ]
+  ],
+  [
+   "AC3",
+   "点击任一层可打开下钻抽屉，并可跳转线索详情占位页（附录屏）",
+   "①主帧 6 层全部带 onclick=openDrill 钩子（6/6）；②f_drill.html 存在 data-drawer 且标注「已带看」；③抽屉列出 5 行线索，每行 4 列（企业名/负责人/进入该层日期/停留天数）均非空；④每行有指向 f_placeholder.html 的跳转链接且占位页文件存在、标注 /sales/leads 对接点；⑤下钻与占位页均已截图为画板。",
+   "python tools/verify.py（看 V11~V15）",
+   [
+    "[PASS] [AC3] ",
+    "[FAIL] [AC3] ",
+    "[SKIP] [AC3] "
+   ]
+  ],
+  [
+   "AC4",
+   "无数据空态、样本不足提示、报错 3 种状态各有一帧画板",
+   "逐帧取 empty / small / error 三帧：①三帧文件均存在（缺失时就地重建再判，不靠目录里有没有文件）；②各含唯一 data-state 且专属文案命中（所选时间无数据 / 样本不足 / 加载失败）；③反向对照——三帧正文两两不相同，防用同一帧充三种状态；④样本不足帧的阈值取自引擎常量，改常量页面必须跟着变。",
+   "python tools/verify.py（看 V16~V18b）",
+   [
+    "[PASS] [AC4] ",
+    "[FAIL] [AC4] ",
+    "[SKIP] [AC4] "
+   ]
+  ]
+ ]
+}
